@@ -130,11 +130,13 @@ export function drawHUD(ctx, g) {
 
 // Bank indicator near the plane: small wings-level gauge with a numeric
 // readout ("BANK -8°") so the bank angle is legible, not just a dot.
-export function drawBank(ctx, px, py, bank) {
+// dx shifts the pill sideways — used after touchdown, where the centred
+// pill crowds the landing-score line (v7.2).
+export function drawBank(ctx, px, py, bank, dx) {
   const deg = Math.round(bank * 30);
   const degText = `BANK ${deg > 0 ? '+' : ''}${deg}°`;
   ctx.save();
-  ctx.translate(px, py);
+  ctx.translate(px + (dx || 0), py);
   ctx.fillStyle = PALETTE.hudBg;
   ctx.beginPath(); ctx.roundRect(-88, -88, 176, 28, 8); ctx.fill();
   ctx.font = 'bold 16px system-ui, sans-serif';

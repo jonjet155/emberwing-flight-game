@@ -41,7 +41,7 @@ export const PALETTE = {
   planeBelly: '#c8452c',
   planeWing: '#f2ead6',
   planeTrim: '#1f6f6b',
-  hudBg: 'rgba(12, 24, 34, 0.72)',
+  hudBg: '#0d1a24', // SOLID, not translucent — rain showed through it (v7.2)
   hudAmber: '#ffc857',
   hudCyan: '#7fe3e0',
   hudText: '#fdf6e3',

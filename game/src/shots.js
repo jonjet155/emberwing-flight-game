@@ -61,8 +61,9 @@ export function stageShot(g, shot) {
   if (shot === 'end') {
     g.state = 'landed';
     g.plane = makePlane(planeDef);
-    g.plane.x = 10900; // near the runway start, so the plane's floats sit
-    // clear of the centred "▼ DAWN RUNWAY ▼" label (v7.1 hid it behind them)
+    g.plane.x = 11020; // ISLE 8's label now sits left of the tail, clear of
+    // it (v7.2 at 10900: the label crowded the tail fin); the floats stay
+    // clear of the centred "▼ DAWN RUNWAY ▼" label (runway centre 560).
     g.plane.alt = 0;
     g.plane.speed = 18;
     g.plane.throttle = 0.1;
@@ -106,7 +107,12 @@ export function stageShot(g, shot) {
     // Staged mode never runs the weather update that sets stormCell, so
     // set it here — otherwise the storm clouds/rain/sun-hiding never fire.
     g.stormCell = { x0: 5050, x1: 6200, strength: 1 };
-    g.target = { x: 6400, alt: 90 };
+    // The seeded photo ring ahead (x 6342) sits off-screen right at this
+    // camera, so no CAM ring read in v7.2 — pull it into frame dead ahead
+    // of the plane at flight altitude.
+    const cam = g.rings.find((r) => r.kind === 'photo' && r.x > g.plane.x);
+    if (cam) { cam.x = 5900; cam.alt = 130; }
+    g.target = { x: 5900, alt: 130 };
     addPopup(g.particles, CFG.planeScreenX + 220, 240, 'SQUALL AHEAD', '#7fe3e0');
     // Rain is already falling on the first frame — dense, not a slow trickle.
     spawnRain(g.particles, CFG.planeScreenX, 0, 120);

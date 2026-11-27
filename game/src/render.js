@@ -5,6 +5,27 @@ import { clamp, lerp } from './random.js';
 import { onRunway } from './terrain.js';
 import { drawParticles } from './particles.js';
 
+// One coherent smoke column: puffs stacked so each touches the next,
+// shrinking as they rise, warm and dark at the base where the sun hits
+// them, pale at the top — a plume, not loose bubbles (v7.2 defect).
+function drawSmokePlume(ctx, cx, baseY, timeMs) {
+  const sway = Math.sin(timeMs * 0.0006) * 5;
+  const shades = [
+    'rgba(150, 118, 96, 0.85)',
+    'rgba(170, 158, 148, 0.75)',
+    'rgba(190, 182, 176, 0.65)',
+    'rgba(208, 202, 198, 0.55)',
+    'rgba(222, 216, 212, 0.45)',
+  ];
+  for (let s = 0; s < 5; s++) {
+    const r = 15 - s * 1.8;
+    ctx.fillStyle = shades[s];
+    ctx.beginPath();
+    ctx.arc(cx + sway + s * 4, baseY - 12 - s * 13, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
 // World metres -> screen x. The plane sits at CFG.planeScreenX.
 export function worldToScreen(x, camX) { return CFG.planeScreenX + (x - camX); }
 // Altitude metres -> screen y (0 m = water line).
@@ -32,10 +53,20 @@ export function drawScene(ctx, g, timeMs) {
   // Distant island silhouettes (parallax 0.25) — three DISTINCT shapes so
   // the archipelago reads as places, not identical triangles: a volcano
   // with a smoke plume, a lighthouse isle, and a twin-peak ridge.
+  // SUN GATE zone: the fixed screen span where the dawn sun sits between
+  // twin peaks (ridge drawn below, after this loop). A far silhouette that
+  // would poke through the gate is skipped, so the gate reads clean — the
+  // ridge itself fills the gap. Storms hide the sun, so no gate there.
+  const gateX0 = sunX - 260, gateX1 = sunX + 260;
   ctx.fillStyle = PALETTE.farIsle;
   for (let i = 0; i < 5; i++) {
     const bx = ((i * 430 - camX * 0.25) % 1500 + 1500) % 1500 - 120;
     const kind = i % 3;
+    if (!inStorm) {
+      const spanEnd = bx + (kind === 1 ? 330 : 300);
+      const overlap = Math.min(spanEnd, gateX1) - Math.max(bx, gateX0);
+      if (overlap > 40) continue;
+    }
     if (kind === 0) {
       // Volcano cone with a crater notch and drifting smoke.
       ctx.beginPath();
@@ -47,11 +78,7 @@ export function drawScene(ctx, g, timeMs) {
       ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#ff8a4d';
       ctx.beginPath(); ctx.arc(bx + 140, CFG.horizonY - 152, 10, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(210, 205, 200, 0.55)';
-      for (let s = 0; s < 3; s++) {
-        const sy = CFG.horizonY - 185 - s * 26 - ((timeMs * 0.012 + s * 40) % 26);
-        ctx.beginPath(); ctx.arc(bx + 140 + s * 14 + ((timeMs * 0.008) % 20), sy, 12 + s * 4, 0, Math.PI * 2); ctx.fill();
-      }
+      drawSmokePlume(ctx, bx + 140, CFG.horizonY - 168, timeMs);
       ctx.fillStyle = PALETTE.farIsle;
     } else if (kind === 1) {
       // Lighthouse isle: low mound + tower + sweeping light beam.
@@ -88,6 +115,28 @@ export function drawScene(ctx, g, timeMs) {
     }
   }
 
+  // SUN GATE — the dawn identity: the sun rises in the notch of a twin-peak
+  // ridge, so the cover reads as sunrise-through-the-gate at a glance.
+  // The disc is drawn just below, nested in the notch; the ridge's inner
+  // slopes catch a sunlit rim. Storms hide the sun, so no gate there.
+  if (!inStorm) {
+    ctx.fillStyle = '#54405f';
+    ctx.beginPath();
+    ctx.moveTo(gateX0, CFG.horizonY);
+    ctx.lineTo(sunX - 150, CFG.horizonY - 150);
+    ctx.lineTo(sunX, CFG.horizonY - 55);
+    ctx.lineTo(sunX + 150, CFG.horizonY - 150);
+    ctx.lineTo(gateX1, CFG.horizonY);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 190, 100, 0.55)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(sunX - 150, CFG.horizonY - 150);
+    ctx.lineTo(sunX, CFG.horizonY - 55);
+    ctx.lineTo(sunX + 150, CFG.horizonY - 150);
+    ctx.stroke();
+  }
+
   // BIG low sun disc with rays — drawn AFTER the far islands so no peak
   // can hide it (v7.1 had no visible sun disc on the cover). Storms hide it.
   if (!inStorm) {
@@ -97,6 +146,18 @@ export function drawScene(ctx, g, timeMs) {
     glow.addColorStop(1, 'rgba(255, 158, 87, 0)');
     ctx.fillStyle = glow;
     ctx.fillRect(sunX2 - 240, sunY2 - 240, 480, 480);
+    // God rays fanning up out of the gate notch.
+    ctx.fillStyle = 'rgba(255, 205, 110, 0.13)';
+    for (let r = 0; r < 7; r++) {
+      const a = -Math.PI / 2 + (r - 3) * 0.28;
+      const len = 300 - Math.abs(r - 3) * 22;
+      const px2 = Math.cos(a + Math.PI / 2) * 15, py2 = Math.sin(a + Math.PI / 2) * 15;
+      ctx.beginPath();
+      ctx.moveTo(sunX2, sunY2);
+      ctx.lineTo(sunX2 + Math.cos(a) * len + px2, sunY2 + Math.sin(a) * len + py2);
+      ctx.lineTo(sunX2 + Math.cos(a) * len - px2, sunY2 + Math.sin(a) * len - py2);
+      ctx.closePath(); ctx.fill();
+    }
     // Rays.
     ctx.strokeStyle = 'rgba(255, 200, 110, 0.6)';
     ctx.lineWidth = 6;
@@ -143,6 +204,13 @@ export function drawScene(ctx, g, timeMs) {
       ctx.fillRect(gx, gy, gw, 2.5);
     }
   }
+  // Thin morning mist over the lagoon below the gate.
+  if (!inStorm) {
+    ctx.fillStyle = 'rgba(255, 240, 210, 0.10)';
+    for (const [mx, my, mr] of [[sunX, CFG.horizonY + 30, 280], [sunX - 120, CFG.horizonY + 52, 220], [sunX + 140, CFG.horizonY + 68, 240]]) {
+      ctx.beginPath(); ctx.ellipse(mx, my, mr, 11, 0, 0, Math.PI * 2); ctx.fill();
+    }
+  }
   // Water ripple lines.
   ctx.strokeStyle = 'rgba(255,255,255,0.18)';
   ctx.lineWidth = 2;
@@ -178,12 +246,8 @@ export function drawScene(ctx, g, timeMs) {
       ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#ff8a4d';
       ctx.beginPath(); ctx.arc(sx, CFG.horizonY - 92, 12, 0, Math.PI * 2); ctx.fill();
-      // Smoke plume rising off the crater.
-      ctx.fillStyle = 'rgba(210, 205, 200, 0.6)';
-      for (let s = 0; s < 3; s++) {
-        const sy = CFG.horizonY - 118 - s * 24 - ((timeMs * 0.012 + s * 40) % 24);
-        ctx.beginPath(); ctx.arc(sx + s * 12 + ((timeMs * 0.008) % 18), sy, 10 + s * 4, 0, Math.PI * 2); ctx.fill();
-      }
+      // Smoke plume rising off the crater — one coherent column.
+      drawSmokePlume(ctx, sx, CFG.horizonY - 100, timeMs);
     }
     // Palms.
     for (let k = 0; k < isl.palms; k++) {
@@ -217,11 +281,19 @@ export function drawScene(ctx, g, timeMs) {
         ctx.fillStyle = lg;
         ctx.beginPath(); ctx.arc(lx, CFG.horizonY - 30, 34, 0, Math.PI * 2); ctx.fill();
       }
-      // Fuel sign.
+      // Fuel sign — clamped inside the frame with padding from the edge
+      // (v7.2: it crowded the right edge of the cover) and on a dark pill
+      // so it reads over the bright sand.
       ctx.font = 'bold 18px system-ui, sans-serif';
       ctx.textAlign = 'center';
+      const fuelW = ctx.measureText('FUEL').width;
+      const fx = Math.min(Math.max(dx, 40 + fuelW / 2), W - 56 - fuelW / 2);
+      ctx.fillStyle = 'rgba(12, 24, 34, 0.75)';
+      ctx.beginPath();
+      ctx.roundRect(fx - fuelW / 2 - 8, CFG.horizonY + 38, fuelW + 16, 26, 7);
+      ctx.fill();
       ctx.fillStyle = '#fdf6e3';
-      ctx.fillText('FUEL', dx, CFG.horizonY + 58);
+      ctx.fillText('FUEL', fx, CFG.horizonY + 58);
       ctx.textAlign = 'left';
     }
     // Island name — deferred: drawn after the plane on a dark pill.
@@ -261,14 +333,21 @@ export function drawScene(ctx, g, timeMs) {
     const core = gold ? '#ffbf1f' : '#7fe3e0';
     ctx.save();
     ctx.translate(sx, sy);
-    // Dark disc behind the ring so it separates from the sky.
-    ctx.fillStyle = 'rgba(16, 24, 34, 0.35)';
+    // Dark disc behind the ring so it separates from the sky — darker for
+    // photo rings, which must read through storm murk (v7.2: no CAM ring).
+    ctx.fillStyle = gold ? 'rgba(16, 24, 34, 0.35)' : 'rgba(16, 24, 34, 0.5)';
     ctx.beginPath(); ctx.arc(0, 0, CFG.ringRadius + 16, 0, Math.PI * 2); ctx.fill();
+    // Outer halo on photo rings so the cyan reads at a glance.
+    if (!gold) {
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = 'rgba(127, 227, 224, 0.35)';
+      ctx.beginPath(); ctx.arc(0, 0, CFG.ringRadius + 24, 0, Math.PI * 2); ctx.stroke();
+    }
     ctx.lineWidth = 15;
     ctx.strokeStyle = 'rgba(20, 20, 30, 0.65)';
     ctx.beginPath(); ctx.arc(0, 0, CFG.ringRadius, 0, Math.PI * 2); ctx.stroke();
-    ctx.lineWidth = 18;
-    ctx.strokeStyle = gold ? 'rgba(255, 180, 40, 0.55)' : 'rgba(127, 227, 224, 0.4)';
+    ctx.lineWidth = gold ? 18 : 26;
+    ctx.strokeStyle = gold ? 'rgba(255, 180, 40, 0.55)' : 'rgba(127, 227, 224, 0.5)';
     ctx.beginPath(); ctx.arc(0, 0, CFG.ringRadius, 0, Math.PI * 2); ctx.stroke();
     ctx.lineWidth = 10;
     ctx.strokeStyle = core;
@@ -349,16 +428,26 @@ export function drawScene(ctx, g, timeMs) {
   drawPlane(ctx, g, timeMs);
 
   // Island labels, on top of everything scene-side, on dark pills.
+  // A label that would sit under the plane is lifted clear of it, so the
+  // name always reads in full (v7.2: "ISLE 8" crowded by the tail).
   ctx.font = 'bold 17px system-ui, sans-serif';
   ctx.textAlign = 'center';
+  const planeBox = { x0: CFG.planeScreenX - 160, x1: CFG.planeScreenX + 150,
+    y0: altToScreen(p.alt) - 60, y1: altToScreen(p.alt) + 100 };
   for (const lb of islandLabels) {
     const tw = ctx.measureText(lb.text).width;
-    ctx.fillStyle = 'rgba(12, 24, 34, 0.72)';
+    let lx = lb.x, ly = lb.y;
+    let pill = { x0: lx - tw / 2 - 8, x1: lx + tw / 2 + 8, y0: ly - 20, y1: ly + 5 };
+    if (pill.x1 > planeBox.x0 && pill.x0 < planeBox.x1 && pill.y1 > planeBox.y0 && pill.y0 < planeBox.y1) {
+      ly -= (pill.y1 - planeBox.y0) + 8;
+      pill = { x0: lx - tw / 2 - 8, x1: lx + tw / 2 + 8, y0: ly - 20, y1: ly + 5 };
+    }
+    ctx.fillStyle = 'rgba(12, 24, 34, 0.88)';
     ctx.beginPath();
-    ctx.roundRect(lb.x - tw / 2 - 8, lb.y - 20, tw + 16, 25, 7);
+    ctx.roundRect(pill.x0, pill.y0, pill.x1 - pill.x0, pill.y1 - pill.y0, 7);
     ctx.fill();
     ctx.fillStyle = '#fdf6e3';
-    ctx.fillText(lb.text, lb.x, lb.y);
+    ctx.fillText(lb.text, lx, ly);
   }
   ctx.textAlign = 'left';
 

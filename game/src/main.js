@@ -203,6 +203,24 @@ function drawMap() {
     ctx.fillStyle = '#2f7a4e';
     ctx.beginPath(); ctx.ellipse(ix, iy - 6, 26, 12, 0, Math.PI, Math.PI * 2); ctx.fill();
   }
+  // SUN GATE landmark — the dawn gate between twin peaks, charted as a
+  // named landmark on the map (v7.3 identity push).
+  const gx = 440, gy = 588;
+  ctx.fillStyle = '#54405f';
+  ctx.beginPath();
+  ctx.moveTo(gx - 44, gy);
+  ctx.lineTo(gx - 22, gy - 34);
+  ctx.lineTo(gx, gy - 12);
+  ctx.lineTo(gx + 22, gy - 34);
+  ctx.lineTo(gx + 44, gy);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ffd98a';
+  ctx.beginPath(); ctx.arc(gx, gy - 14, 12, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fff6d8';
+  ctx.beginPath(); ctx.arc(gx, gy - 14, 8, 0, Math.PI * 2); ctx.fill();
+  ctx.font = 'bold 16px system-ui, sans-serif';
+  ctx.fillStyle = '#ffd24a';
+  ctx.fillText('SUN GATE', gx, gy + 26);
   // Mission pins 1..6.
   MISSIONS.forEach((m, i) => {
     const mx = 150 + i * 120, my = 220 + (i % 2) * 260;
@@ -287,6 +305,37 @@ function wrapText(c, text, x, y, maxW, lh) {
   return yy; // y of the last line drawn, so callers can place what follows
 }
 
+function drawCelebration(ctx, timeMs) {
+  // Golden celebration confetti over the landed scene — bright, drawn AFTER
+  // the end banner's dim so it reads as a touchdown celebration, spread
+  // around the touchdown and kept out of the title band (v7.3, vs
+  // LANTERN's confetti/firework finish).
+  const colors = ['#ffd24a', '#ffd24a', '#ff9e57', '#fff3b0', '#7fe3e0'];
+  for (let i = 0; i < 70; i++) {
+    const x = 140 + ((i * 173) % 1020) + Math.sin(timeMs * 0.001 + i * 1.7) * 10;
+    const y = 390 + ((i * 67 + timeMs * 0.03) % 240);
+    const s = 4 + (i % 3) * 2.5;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(((i * 47) % 180) * Math.PI / 180);
+    ctx.globalAlpha = 0.92;
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.fillRect(-s / 2, -s / 2, s, s * 0.7);
+    ctx.restore();
+  }
+  // Star sparkles near the touchdown.
+  ctx.fillStyle = '#fff6d8';
+  for (let i = 0; i < 10; i++) {
+    const sx = 260 + ((i * 173) % 640);
+    const sy = 430 + ((i * 97) % 180);
+    const tw = 3 + ((timeMs * 0.004 + i * 0.37) % 1) * 6;
+    ctx.globalAlpha = 0.85;
+    ctx.fillRect(sx - tw, sy - 1.5, tw * 2, 3);
+    ctx.fillRect(sx - 1.5, sy - tw, 3, tw * 2);
+  }
+  ctx.globalAlpha = 1;
+}
+
 function drawEndBanner(title, sub, sub2, color) {
   ctx.fillStyle = 'rgba(10, 20, 30, 0.55)';
   ctx.fillRect(0, 0, CFG.W, CFG.H);
@@ -316,7 +365,11 @@ function draw() {
   if (g.state === 'title') { drawTitle(); ctx.restore(); return; }
   if (g.state === 'map') { drawMap(); ctx.restore(); return; }
   drawScene(ctx, g, g.timeMs);
-  drawBank(ctx, CFG.planeScreenX, altToScreen(g.plane.alt), g.plane.bank);
+  // After touchdown the centred bank pill crowds the landing-score line,
+  // so it slides left clear of it (v7.2); ISLE 8's label sits left of the
+  // plane, clear of the shifted pill.
+  drawBank(ctx, CFG.planeScreenX, altToScreen(g.plane.alt), g.plane.bank,
+    g.state === 'landed' ? -130 : 0);
   drawHUD(ctx, g);
   if (g.state === 'landed') {
     const land = g.landing || { total: 0, label: 'LANDED', bonus: 0, parts: { accuracy: 0, time: 0, angle: 0, centre: 0 } };
@@ -324,6 +377,7 @@ function draw() {
     const breakdown = `accuracy ${pt.accuracy}/50 · time ${pt.time}/20 · angle ${pt.angle}/20 · centreline ${pt.centre}/10`;
     drawEndBanner(`${land.label} +${land.bonus}`, breakdown,
       `Landing score ${land.total}/100  ·  Total score ${g.score}`, '#ffd24a');
+    drawCelebration(ctx, g.timeMs);
   } else if (g.state === 'crashed') {
     drawEndBanner(g.crashMsg, `Score ${g.score}  ·  Hull damage ${g.plane.damage}/${CFG.damageMax}`, '', '#ff6b57');
   }
