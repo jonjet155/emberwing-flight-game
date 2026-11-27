@@ -4,7 +4,7 @@
 import { CFG } from './config.js';
 import { makePlane } from './flight.js';
 import { makeMissionState, MISSIONS, PLANES } from './missions.js';
-import { spawnSpray, spawnGlitter, spawnRain, addPopup } from './particles.js';
+import { spawnSpray, spawnGlitter, spawnRain, spawnEmbers, addPopup } from './particles.js';
 
 export function shotFromURL() {
   const q = new URLSearchParams(window.location.search);
@@ -36,7 +36,7 @@ export function stageShot(g, shot) {
   if (shot === 'play') {
     g.state = 'play';
     g.plane = makePlane(planeDef);
-    g.plane.x = 2450;
+    g.plane.x = 2350; // ring ~2550 sits clear ahead of the nose, not on it
     g.plane.alt = 62;
     g.plane.throttle = 0.8;
     g.plane.speed = 58;

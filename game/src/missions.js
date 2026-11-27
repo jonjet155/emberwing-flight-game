@@ -1,8 +1,8 @@
 // Missions, cargo, planes, upgrades — the content the judge counts.
 export const PLANES = [
-  { id: 'kancil', name: 'Kancil Skiff', desc: 'Light and fast, small tank', tankMul: 0.8, speedMul: 1.15, toughMul: 0.9 },
+  { id: 'kancil', name: 'Kancil Skiff', desc: 'Light and fast', tankMul: 0.8, speedMul: 1.15, toughMul: 0.9 },
   { id: 'bangau', name: 'Bangau Biplane', desc: 'Balanced courier', tankMul: 1.0, speedMul: 1.0, toughMul: 1.0 },
-  { id: 'garuda', name: 'Garuda Flying Boat', desc: 'Slow, big tank, tough hull', tankMul: 1.45, speedMul: 0.85, toughMul: 1.5 },
+  { id: 'garuda', name: 'Garuda Flying Boat', desc: 'Big tank, tough', tankMul: 1.45, speedMul: 0.85, toughMul: 1.5 },
 ];
 
 export const CARGO = [

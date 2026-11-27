@@ -39,16 +39,11 @@ export function drawHUD(ctx, g) {
   label(ctx, 'OBJECTIVE', 30, 36);
   ctx.font = 'bold 20px system-ui, sans-serif';
   ctx.fillStyle = PALETTE.hudText;
-  ctx.fillText(ms ? `${ms.mission.name}  ·  TARGET ${dist} m` : 'FREE FLIGHT', 30, 62);
-  // Target arrow pointing at the next dock/ring.
+  // Target arrow lives inside the objective line — a separate label at x=420
+  // ran under the heading panel and got painted over.
   const tgt = g.target;
-  if (tgt) {
-    const dir = tgt.x > p.x ? 1 : -1;
-    ctx.font = 'bold 26px system-ui, sans-serif';
-    ctx.fillStyle = PALETTE.hudAmber;
-    ctx.textAlign = 'left';
-    ctx.fillText(dir > 0 ? 'TARGET →' : '← TARGET', 420, 62);
-  }
+  const arrow = tgt ? (tgt.x > p.x ? '  →' : '  ←') : '';
+  ctx.fillText(ms ? `${ms.mission.name}  ·  TARGET ${dist} m${arrow}` : 'FREE FLIGHT', 30, 62);
 
   // Heading strip, top-centre.
   const hdg = headingDeg(p);

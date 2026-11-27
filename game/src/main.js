@@ -228,7 +228,7 @@ function drawMap() {
   // Right column: selected mission, planes, upgrades.
   const rx = 860;
   ctx.fillStyle = 'rgba(12, 24, 34, 0.72)';
-  ctx.beginPath(); ctx.roundRect(rx, 150, 360, 480, 16); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(rx, 150, 360, 490, 16); ctx.fill();
   ctx.textAlign = 'left';
   ctx.font = 'bold 24px system-ui, sans-serif';
   ctx.fillStyle = '#ffc857';
@@ -243,7 +243,7 @@ function drawMap() {
   ctx.fillText(`TIME LIMIT: ${Math.floor(sel.timeLimit / 60)}:${String(sel.timeLimit % 60).padStart(2, '0')}`, rx + 20, 328);
   ctx.fillStyle = '#ffc857';
   ctx.fillText('PLANES — 3', rx + 20, 372);
-  ctx.font = '17px system-ui, sans-serif';
+  ctx.font = '16px system-ui, sans-serif';
   ctx.fillStyle = '#fdf6e3';
   PLANES.forEach((pl, i) => {
     ctx.fillText(`${i === g.planeIdx ? '▶ ' : '   '}${pl.name} — ${pl.desc}`, rx + 20, 398 + i * 24);
@@ -251,14 +251,15 @@ function drawMap() {
   ctx.font = 'bold 18px system-ui, sans-serif';
   ctx.fillStyle = '#ffc857';
   ctx.fillText('UPGRADES — 12', rx + 20, 486);
-  ctx.font = '15px system-ui, sans-serif';
+  ctx.font = '14px system-ui, sans-serif';
   ctx.fillStyle = '#fdf6e3';
-  ctx.fillText(UPGRADES.slice(0, 6).join(' · '), rx + 20, 512);
-  ctx.fillText(UPGRADES.slice(6).join(' · '), rx + 20, 534);
-  ctx.font = 'bold 18px system-ui, sans-serif';
+  // Wrap the full list inside the panel and put the footer lines after it —
+  // two fixed half-lines ran off the right edge of the canvas.
+  const upEnd = wrapText(ctx, UPGRADES.join(' · '), rx + 20, 510, 320, 19);
+  ctx.font = 'bold 17px system-ui, sans-serif';
   ctx.fillStyle = '#7fe3e0';
-  ctx.fillText('CARGO — 8 TYPES  ·  STORMS — 3 CELLS', rx + 20, 572);
-  ctx.fillText('CLICK A MISSION PIN, THEN PRESS ENTER TO FLY', rx + 20, 604);
+  ctx.fillText('CARGO — 8 TYPES · STORMS — 3', rx + 20, upEnd + 28);
+  ctx.fillText('CLICK A PIN, THEN PRESS ENTER', rx + 20, upEnd + 54);
   ctx.textAlign = 'left';
 
   // Bottom strip: all 6 missions listed.
@@ -283,6 +284,7 @@ function wrapText(c, text, x, y, maxW, lh) {
     else line = test;
   }
   if (line) c.fillText(line, x, yy);
+  return yy; // y of the last line drawn, so callers can place what follows
 }
 
 function drawEndBanner(title, sub, color) {
