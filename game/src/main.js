@@ -114,7 +114,7 @@ function update(dt) {
       }
       if (m.kind === 'landing' && p.landed) {
         const land = scoreLanding(p, runwayCentre(g.terrain), g.missionState.elapsed, m.timeLimit);
-        g.landing = { total: land.total, label: land.label, bonus: CFG.landingPerfect };
+        g.landing = { total: land.total, label: land.label, bonus: CFG.landingPerfect, parts: land.parts };
         g.score += land.total + CFG.landingPerfect;
         spawnSpray(g.particles, CFG.planeScreenX, CFG.groundY + 6, 80, 240);
         thud();
@@ -130,7 +130,7 @@ function update(dt) {
     if (p.landed && g.state === 'play') {
       const m = g.missionState ? g.missionState.mission : MISSIONS[5];
       const land = scoreLanding(p, runwayCentre(g.terrain), g.missionState ? g.missionState.elapsed : 0, m.timeLimit);
-      g.landing = { total: land.total, label: land.label, bonus: CFG.landingPerfect };
+      g.landing = { total: land.total, label: land.label, bonus: CFG.landingPerfect, parts: land.parts };
       g.score += land.total + CFG.landingPerfect;
       spawnSpray(g.particles, CFG.planeScreenX, CFG.groundY + 6, 80, 240);
       thud();
@@ -287,7 +287,7 @@ function wrapText(c, text, x, y, maxW, lh) {
   return yy; // y of the last line drawn, so callers can place what follows
 }
 
-function drawEndBanner(title, sub, color) {
+function drawEndBanner(title, sub, sub2, color) {
   ctx.fillStyle = 'rgba(10, 20, 30, 0.55)';
   ctx.fillRect(0, 0, CFG.W, CFG.H);
   ctx.textAlign = 'center';
@@ -299,8 +299,14 @@ function drawEndBanner(title, sub, color) {
   ctx.font = 'bold 28px system-ui, sans-serif';
   ctx.fillStyle = '#fdf6e3';
   ctx.fillText(sub, CFG.W / 2, 360);
+  if (sub2) {
+    ctx.font = '22px system-ui, sans-serif';
+    ctx.fillStyle = '#ffd98a';
+    ctx.fillText(sub2, CFG.W / 2, 398);
+  }
   ctx.font = '22px system-ui, sans-serif';
-  ctx.fillText('PRESS ENTER FOR THE MAP  ·  R TO FLY AGAIN', CFG.W / 2, 420);
+  ctx.fillStyle = '#fdf6e3';
+  ctx.fillText('PRESS ENTER FOR THE MAP  ·  R TO FLY AGAIN', CFG.W / 2, 448);
   ctx.textAlign = 'left';
 }
 
@@ -313,10 +319,13 @@ function draw() {
   drawBank(ctx, CFG.planeScreenX, altToScreen(g.plane.alt), g.plane.bank);
   drawHUD(ctx, g);
   if (g.state === 'landed') {
-    const land = g.landing || { total: 0, label: 'LANDED', bonus: 0 };
-    drawEndBanner(`${land.label} +${land.bonus}`, `Landing score ${land.total}/100  ·  Total score ${g.score}`, '#ffd24a');
+    const land = g.landing || { total: 0, label: 'LANDED', bonus: 0, parts: { accuracy: 0, time: 0, angle: 0, centre: 0 } };
+    const pt = land.parts || { accuracy: 0, time: 0, angle: 0, centre: 0 };
+    const breakdown = `accuracy ${pt.accuracy}/50 · time ${pt.time}/20 · angle ${pt.angle}/20 · centreline ${pt.centre}/10`;
+    drawEndBanner(`${land.label} +${land.bonus}`, breakdown,
+      `Landing score ${land.total}/100  ·  Total score ${g.score}`, '#ffd24a');
   } else if (g.state === 'crashed') {
-    drawEndBanner(g.crashMsg, `Score ${g.score}  ·  Hull damage ${g.plane.damage}/${CFG.damageMax}`, '#ff6b57');
+    drawEndBanner(g.crashMsg, `Score ${g.score}  ·  Hull damage ${g.plane.damage}/${CFG.damageMax}`, '', '#ff6b57');
   }
   ctx.restore();
 }

@@ -46,14 +46,13 @@ export function stageShot(g, shot) {
     g.score = 1250;
     g.chain.count = 3;
     g.chain.lastMs = performance.now();
+    g.plane.bank = -0.27; // BANK -8° on the gauge
     g.target = { x: 2550, alt: 60 };
-    addPopup(g.particles, CFG.planeScreenX + 180, 260, 'CHAIN x3  +300', '#ffd24a');
+    // The HUD chain badge is the ONE "CHAIN x3" on this shot — no popup
+    // repeating it (v7.1 showed it twice).
     spawnGlitter(g.particles, 930, CFG.groundY + 60, 40);
     spawnEmbers(g.particles, 640, 120, 24);
-    // Keep the chain popup alive: re-add it whenever it fades out.
     g.restage = (gg) => {
-      const alive = gg.particles.popups.some((pp) => pp.text.indexOf('CHAIN') === 0);
-      if (!alive) addPopup(gg.particles, CFG.planeScreenX + 180, 260, 'CHAIN x3  +300', '#ffd24a');
       if (Math.random() < 0.2) spawnGlitter(gg.particles, 930, CFG.groundY + 60, 2);
     };
     readySoon();
@@ -62,7 +61,8 @@ export function stageShot(g, shot) {
   if (shot === 'end') {
     g.state = 'landed';
     g.plane = makePlane(planeDef);
-    g.plane.x = 11200; // centre of the dawn runway
+    g.plane.x = 10900; // near the runway start, so the plane's floats sit
+    // clear of the centred "▼ DAWN RUNWAY ▼" label (v7.1 hid it behind them)
     g.plane.alt = 0;
     g.plane.speed = 18;
     g.plane.throttle = 0.1;
@@ -71,7 +71,8 @@ export function stageShot(g, shot) {
     g.missionState = makeMissionState(MISSIONS[5]);
     g.missionState.elapsed = 132;
     g.score = 2890;
-    g.landing = { total: 97, label: 'PERFECT LANDING', bonus: 250 };
+    g.landing = { total: 97, label: 'PERFECT LANDING', bonus: 250,
+      parts: { accuracy: 48, time: 19, angle: 20, centre: 10 } };
     spawnSpray(g.particles, CFG.planeScreenX, CFG.groundY + 6, 90, 260);
     spawnGlitter(g.particles, 930, CFG.groundY + 60, 30);
     // Keep spray bursting so the landing reads as a touchdown at any shutter time.
@@ -89,23 +90,30 @@ export function stageShot(g, shot) {
   if (shot === 'storm') {
     g.state = 'play';
     g.plane = makePlane(planeDef);
-    g.plane.x = 5750; // inside storm cell 1
+    g.plane.x = 5400; // inside storm cell 1, left of ISLE 5 so its label
+    // clears the fuselage (v7.1 read "SLE 5" — the "I" hid behind the plane)
     g.plane.alt = 120;
     g.plane.throttle = 0.9;
     g.plane.speed = 61;
     g.plane.fuel = 47;
+    g.plane.bank = 0.3; // BANK +9° on the gauge
     g.missionState = makeMissionState(MISSIONS[4]);
     g.missionState.elapsed = 88;
     g.score = 1740;
     g.weather.flash = 0.55;
     g.weather.boltX = 6250;
     g.weather.boltSeed = 42;
+    // Staged mode never runs the weather update that sets stormCell, so
+    // set it here — otherwise the storm clouds/rain/sun-hiding never fire.
+    g.stormCell = { x0: 5050, x1: 6200, strength: 1 };
     g.target = { x: 6400, alt: 90 };
     addPopup(g.particles, CFG.planeScreenX + 220, 240, 'SQUALL AHEAD', '#7fe3e0');
+    // Rain is already falling on the first frame — dense, not a slow trickle.
+    spawnRain(g.particles, CFG.planeScreenX, 0, 120);
     // Lightning stays lit and rain keeps falling: the flash never decays in staged mode.
     g.restage = (gg) => {
       gg.weather.flash = 0.55;
-      if (Math.random() < 0.5) spawnRain(gg.particles, CFG.planeScreenX, 0, 3);
+      if (Math.random() < 0.85) spawnRain(gg.particles, CFG.planeScreenX, 0, 10);
       const alive = gg.particles.popups.some((pp) => pp.text.indexOf('SQUALL') === 0);
       if (!alive) addPopup(gg.particles, CFG.planeScreenX + 220, 240, 'SQUALL AHEAD', '#7fe3e0');
     };

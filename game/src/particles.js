@@ -73,9 +73,9 @@ export function drawParticles(ctx, ps) {
       ctx.fillStyle = `rgba(255, 150, 80, ${0.8 * a})`;
       ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
     } else if (p.kind === 'rain') {
-      ctx.strokeStyle = `rgba(180, 210, 230, ${0.6 * a})`;
-      ctx.lineWidth = p.size;
-      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - 8, p.y + 26); ctx.stroke();
+      ctx.strokeStyle = `rgba(215, 232, 245, ${0.85 * a})`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - 12, p.y + 38); ctx.stroke();
     }
   }
   for (const p of ps.popups) {

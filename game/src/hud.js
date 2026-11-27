@@ -45,20 +45,21 @@ export function drawHUD(ctx, g) {
   const arrow = tgt ? (tgt.x > p.x ? '  →' : '  ←') : '';
   ctx.fillText(ms ? `${ms.mission.name}  ·  TARGET ${dist} m${arrow}` : 'FREE FLIGHT', 30, 62);
 
-  // Heading strip, top-centre.
+  // Heading strip, top-centre. Ticks live on their own strip BELOW the
+  // digits, so they can never cross the numbers.
   const hdg = headingDeg(p);
   panel(ctx, W / 2 - 170, 14, 340, 64);
-  label(ctx, 'HEADING', W / 2 - 156, 36);
-  ctx.font = 'bold 30px system-ui, sans-serif';
+  label(ctx, 'HEADING', W / 2 - 156, 32);
+  ctx.font = 'bold 26px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillStyle = PALETTE.hudText;
-  ctx.fillText(`${String(hdg).padStart(3, '0')}°`, W / 2, 64);
+  ctx.fillText(`${String(hdg).padStart(3, '0')}°`, W / 2, 54);
   ctx.textAlign = 'left';
-  // Compass ticks.
+  // Compass ticks, own strip under the digits.
   ctx.fillStyle = PALETTE.hudCyan;
   for (let i = -3; i <= 3; i++) {
     const tx = W / 2 + i * 42;
-    ctx.fillRect(tx, 46, 2, i === 0 ? 14 : 8);
+    ctx.fillRect(tx, 62, 2, i === 0 ? 12 : 7);
   }
 
   // Mission timer + score, top-right.
@@ -127,15 +128,22 @@ export function drawHUD(ctx, g) {
   }
 }
 
-// Bank indicator near the plane: small wings-level gauge.
+// Bank indicator near the plane: small wings-level gauge with a numeric
+// readout ("BANK -8°") so the bank angle is legible, not just a dot.
 export function drawBank(ctx, px, py, bank) {
+  const deg = Math.round(bank * 30);
+  const degText = `BANK ${deg > 0 ? '+' : ''}${deg}°`;
   ctx.save();
   ctx.translate(px, py);
   ctx.fillStyle = PALETTE.hudBg;
-  ctx.beginPath(); ctx.roundRect(-52, -86, 104, 26, 8); ctx.fill();
-  ctx.strokeStyle = PALETTE.hudCyan; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(-40, -73); ctx.lineTo(40, -73); ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(-88, -88, 176, 28, 8); ctx.fill();
+  ctx.font = 'bold 16px system-ui, sans-serif';
+  ctx.textAlign = 'left';
   ctx.fillStyle = PALETTE.hudAmber;
-  ctx.beginPath(); ctx.arc(clamp(bank, -1, 1) * 36, -73, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.fillText(degText, -80, -68);
+  ctx.strokeStyle = PALETTE.hudCyan; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(6, -74); ctx.lineTo(78, -74); ctx.stroke();
+  ctx.fillStyle = PALETTE.hudAmber;
+  ctx.beginPath(); ctx.arc(42 + clamp(bank, -1, 1) * 32, -74, 6, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 }

@@ -15,6 +15,7 @@ export function drawScene(ctx, g, timeMs) {
   const camX = p.x;
   const W = CFG.W, H = CFG.H;
   const inStorm = !!g.stormCell;
+  const sunX = 930, sunY = CFG.horizonY - 58;
 
   // --- Dawn sky ---
   const sky = ctx.createLinearGradient(0, 0, 0, CFG.horizonY);
@@ -28,31 +29,90 @@ export function drawScene(ctx, g, timeMs) {
     ctx.fillRect(0, 0, W, CFG.horizonY);
   }
 
-  // Rising sun disc low on the horizon, with glow.
-  const sunX = 930, sunY = CFG.horizonY - 58;
-  const glow = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 190);
-  glow.addColorStop(0, 'rgba(255, 190, 100, 0.85)');
-  glow.addColorStop(1, 'rgba(255, 158, 87, 0)');
-  ctx.fillStyle = glow;
-  ctx.fillRect(sunX - 200, sunY - 200, 400, 400);
-  ctx.fillStyle = PALETTE.sunCore;
-  ctx.beginPath(); ctx.arc(sunX, sunY, 44, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = 'rgba(255, 158, 87, 0.55)';
-  ctx.beginPath(); ctx.arc(sunX, sunY, 58, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = PALETTE.sunCore;
-  ctx.beginPath(); ctx.arc(sunX, sunY, 44, 0, Math.PI * 2); ctx.fill();
-
-  // Distant volcanic island silhouettes (parallax 0.25).
+  // Distant island silhouettes (parallax 0.25) — three DISTINCT shapes so
+  // the archipelago reads as places, not identical triangles: a volcano
+  // with a smoke plume, a lighthouse isle, and a twin-peak ridge.
   ctx.fillStyle = PALETTE.farIsle;
   for (let i = 0; i < 5; i++) {
     const bx = ((i * 430 - camX * 0.25) % 1500 + 1500) % 1500 - 120;
-    ctx.beginPath();
-    ctx.moveTo(bx, CFG.horizonY);
-    ctx.lineTo(bx + 90, CFG.horizonY - 120);
-    ctx.lineTo(bx + 150, CFG.horizonY - 150);
-    ctx.lineTo(bx + 210, CFG.horizonY - 120);
-    ctx.lineTo(bx + 300, CFG.horizonY);
-    ctx.closePath(); ctx.fill();
+    const kind = i % 3;
+    if (kind === 0) {
+      // Volcano cone with a crater notch and drifting smoke.
+      ctx.beginPath();
+      ctx.moveTo(bx, CFG.horizonY);
+      ctx.lineTo(bx + 110, CFG.horizonY - 168);
+      ctx.lineTo(bx + 140, CFG.horizonY - 150);
+      ctx.lineTo(bx + 170, CFG.horizonY - 168);
+      ctx.lineTo(bx + 280, CFG.horizonY);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ff8a4d';
+      ctx.beginPath(); ctx.arc(bx + 140, CFG.horizonY - 152, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(210, 205, 200, 0.55)';
+      for (let s = 0; s < 3; s++) {
+        const sy = CFG.horizonY - 185 - s * 26 - ((timeMs * 0.012 + s * 40) % 26);
+        ctx.beginPath(); ctx.arc(bx + 140 + s * 14 + ((timeMs * 0.008) % 20), sy, 12 + s * 4, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = PALETTE.farIsle;
+    } else if (kind === 1) {
+      // Lighthouse isle: low mound + tower + sweeping light beam.
+      ctx.beginPath();
+      ctx.moveTo(bx, CFG.horizonY);
+      ctx.lineTo(bx + 60, CFG.horizonY - 70);
+      ctx.lineTo(bx + 240, CFG.horizonY - 70);
+      ctx.lineTo(bx + 300, CFG.horizonY);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#e8e3d3';
+      ctx.fillRect(bx + 132, CFG.horizonY - 150, 26, 82);
+      ctx.fillStyle = '#c8452c';
+      ctx.fillRect(bx + 132, CFG.horizonY - 150, 26, 12);
+      ctx.fillRect(bx + 132, CFG.horizonY - 108, 26, 10);
+      ctx.fillStyle = '#ffe9a8';
+      ctx.beginPath(); ctx.arc(bx + 145, CFG.horizonY - 156, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255, 220, 120, 0.22)';
+      ctx.beginPath();
+      ctx.moveTo(bx + 145, CFG.horizonY - 156);
+      ctx.lineTo(bx + 330, CFG.horizonY - 190);
+      ctx.lineTo(bx + 330, CFG.horizonY - 110);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = PALETTE.farIsle;
+    } else {
+      // Twin peaks.
+      ctx.beginPath();
+      ctx.moveTo(bx, CFG.horizonY);
+      ctx.lineTo(bx + 70, CFG.horizonY - 130);
+      ctx.lineTo(bx + 130, CFG.horizonY - 70);
+      ctx.lineTo(bx + 190, CFG.horizonY - 150);
+      ctx.lineTo(bx + 260, CFG.horizonY - 70);
+      ctx.lineTo(bx + 300, CFG.horizonY);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+
+  // BIG low sun disc with rays — drawn AFTER the far islands so no peak
+  // can hide it (v7.1 had no visible sun disc on the cover). Storms hide it.
+  if (!inStorm) {
+    const sunX2 = sunX, sunY2 = sunY;
+    const glow = ctx.createRadialGradient(sunX2, sunY2, 10, sunX2, sunY2, 230);
+    glow.addColorStop(0, 'rgba(255, 190, 100, 0.9)');
+    glow.addColorStop(1, 'rgba(255, 158, 87, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(sunX2 - 240, sunY2 - 240, 480, 480);
+    // Rays.
+    ctx.strokeStyle = 'rgba(255, 200, 110, 0.6)';
+    ctx.lineWidth = 6;
+    for (let r = 0; r < 12; r++) {
+      const a = (r / 12) * Math.PI * 2 + timeMs * 0.00003;
+      ctx.beginPath();
+      ctx.moveTo(sunX2 + Math.cos(a) * 78, sunY2 + Math.sin(a) * 78);
+      ctx.lineTo(sunX2 + Math.cos(a) * 112, sunY2 + Math.sin(a) * 112);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(255, 158, 87, 0.55)';
+    ctx.beginPath(); ctx.arc(sunX2, sunY2, 76, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffe9a8';
+    ctx.beginPath(); ctx.arc(sunX2, sunY2, 64, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff6d8';
+    ctx.beginPath(); ctx.arc(sunX2, sunY2, 48, 0, Math.PI * 2); ctx.fill();
   }
 
   // --- Lagoon water ---
@@ -61,10 +121,10 @@ export function drawScene(ctx, g, timeMs) {
   wat.addColorStop(1, PALETTE.waterDeep);
   ctx.fillStyle = wat;
   ctx.fillRect(0, CFG.horizonY, W, H - CFG.horizonY);
-  // Sun glitter path on the water.
+  // Sun glitter path on the water — strong, so the dawn reads at a glance.
   const glit = ctx.createLinearGradient(sunX - 160, 0, sunX + 160, 0);
   glit.addColorStop(0, 'rgba(255, 215, 106, 0)');
-  glit.addColorStop(0.5, 'rgba(255, 215, 106, 0.5)');
+  glit.addColorStop(0.5, inStorm ? 'rgba(255, 215, 106, 0.25)' : 'rgba(255, 215, 106, 0.8)');
   glit.addColorStop(1, 'rgba(255, 215, 106, 0)');
   ctx.fillStyle = glit;
   ctx.beginPath();
@@ -73,6 +133,16 @@ export function drawScene(ctx, g, timeMs) {
   ctx.lineTo(sunX + 320, H);
   ctx.lineTo(sunX - 320, H);
   ctx.closePath(); ctx.fill();
+  // Glitter sparkles inside the path.
+  if (!inStorm) {
+    ctx.fillStyle = 'rgba(255, 240, 180, 0.9)';
+    for (let i = 0; i < 26; i++) {
+      const gx = sunX + ((i * 97 + Math.floor(timeMs / 90) * 13) % 420) - 210;
+      const gy = CFG.horizonY + 30 + ((i * 53) % 260);
+      const gw = 10 + (i % 3) * 8;
+      ctx.fillRect(gx, gy, gw, 2.5);
+    }
+  }
   // Water ripple lines.
   ctx.strokeStyle = 'rgba(255,255,255,0.18)';
   ctx.lineWidth = 2;
@@ -83,6 +153,9 @@ export function drawScene(ctx, g, timeMs) {
   }
 
   // --- Near islands with docks and palms (parallax 1.0) ---
+  // Labels are collected here and drawn AFTER the plane, on dark pills,
+  // so no label can ever hide behind the fuselage (v7.1: "SLE 5").
+  const islandLabels = [];
   for (const isl of g.terrain.islands) {
     const sx = worldToScreen(isl.x, camX);
     if (sx < -400 || sx > W + 400) continue;
@@ -105,6 +178,12 @@ export function drawScene(ctx, g, timeMs) {
       ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#ff8a4d';
       ctx.beginPath(); ctx.arc(sx, CFG.horizonY - 92, 12, 0, Math.PI * 2); ctx.fill();
+      // Smoke plume rising off the crater.
+      ctx.fillStyle = 'rgba(210, 205, 200, 0.6)';
+      for (let s = 0; s < 3; s++) {
+        const sy = CFG.horizonY - 118 - s * 24 - ((timeMs * 0.012 + s * 40) % 24);
+        ctx.beginPath(); ctx.arc(sx + s * 12 + ((timeMs * 0.008) % 18), sy, 10 + s * 4, 0, Math.PI * 2); ctx.fill();
+      }
     }
     // Palms.
     for (let k = 0; k < isl.palms; k++) {
@@ -145,12 +224,8 @@ export function drawScene(ctx, g, timeMs) {
       ctx.fillText('FUEL', dx, CFG.horizonY + 58);
       ctx.textAlign = 'left';
     }
-    // Island name.
-    ctx.font = 'bold 17px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(253, 246, 227, 0.9)';
-    ctx.fillText(isl.name, sx, CFG.horizonY - h * 0.62 - 8);
-    ctx.textAlign = 'left';
+    // Island name — deferred: drawn after the plane on a dark pill.
+    islandLabels.push({ text: isl.name, x: sx, y: CFG.horizonY - h * 0.62 - 8 });
   }
 
   // --- Water runway markers ---
@@ -174,25 +249,36 @@ export function drawScene(ctx, g, timeMs) {
     }
   }
 
-  // --- Dawn rings (gold) and photo rings (cyan) ---
+  // --- Dawn rings (gold) and photo rings (cyan) — vivid: dark outline,
+  // then glow, then a thick solid core, so gold reads against bright sky
+  // (v7.1's pale ring washed out in the storm shot).
   for (const ring of g.rings) {
     if (ring.taken) continue;
     const sx = worldToScreen(ring.x, camX);
     if (sx < -120 || sx > W + 120) continue;
     const sy = altToScreen(ring.alt);
     const gold = ring.kind === 'dawn';
+    const core = gold ? '#ffbf1f' : '#7fe3e0';
     ctx.save();
     ctx.translate(sx, sy);
-    ctx.strokeStyle = gold ? PALETTE.ringGold : '#7fe3e0';
-    ctx.lineWidth = 7;
+    // Dark disc behind the ring so it separates from the sky.
+    ctx.fillStyle = 'rgba(16, 24, 34, 0.35)';
+    ctx.beginPath(); ctx.arc(0, 0, CFG.ringRadius + 16, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = 15;
+    ctx.strokeStyle = 'rgba(20, 20, 30, 0.65)';
     ctx.beginPath(); ctx.arc(0, 0, CFG.ringRadius, 0, Math.PI * 2); ctx.stroke();
-    ctx.strokeStyle = gold ? PALETTE.ringGlow : 'rgba(127,227,224,0.3)';
-    ctx.lineWidth = 16;
+    ctx.lineWidth = 18;
+    ctx.strokeStyle = gold ? 'rgba(255, 180, 40, 0.55)' : 'rgba(127, 227, 224, 0.4)';
+    ctx.beginPath(); ctx.arc(0, 0, CFG.ringRadius, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = 10;
+    ctx.strokeStyle = core;
     ctx.beginPath(); ctx.arc(0, 0, CFG.ringRadius, 0, Math.PI * 2); ctx.stroke();
     ctx.font = 'bold 20px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillStyle = gold ? PALETTE.ringGold : '#7fe3e0';
-    ctx.fillText(gold ? '+100' : 'CAM', 0, 6);
+    ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(20, 20, 30, 0.85)';
+    ctx.strokeText(gold ? '+100' : 'CAM', 0, 7);
+    ctx.fillStyle = core;
+    ctx.fillText(gold ? '+100' : 'CAM', 0, 7);
     ctx.textAlign = 'left';
     ctx.restore();
   }
@@ -234,6 +320,18 @@ export function drawScene(ctx, g, timeMs) {
       const cx = ((i * 340 - camX * 0.4) % 1400 + 1400) % 1400 - 100;
       ctx.beginPath(); ctx.ellipse(cx, 90 + (i % 2) * 50, 190, 52, 0, 0, Math.PI * 2); ctx.fill();
     }
+    // Dense slanted rain, drawn directly every frame — clearly visible
+    // against the sky (v7.1 showed no rain at all in the storm shot).
+    ctx.strokeStyle = 'rgba(215, 232, 245, 0.85)';
+    ctx.lineWidth = 2.5;
+    for (let i = 0; i < 130; i++) {
+      const rx = ((i * 97 + timeMs * 0.55) % 1400) - 60;
+      const ry = ((i * 173 + timeMs * 1.15) % 520);
+      ctx.beginPath();
+      ctx.moveTo(rx, ry);
+      ctx.lineTo(rx - 12, ry + 38);
+      ctx.stroke();
+    }
   }
 
   // --- Speed lines at boost ---
@@ -249,6 +347,20 @@ export function drawScene(ctx, g, timeMs) {
 
   // --- The seaplane, drawn built ---
   drawPlane(ctx, g, timeMs);
+
+  // Island labels, on top of everything scene-side, on dark pills.
+  ctx.font = 'bold 17px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  for (const lb of islandLabels) {
+    const tw = ctx.measureText(lb.text).width;
+    ctx.fillStyle = 'rgba(12, 24, 34, 0.72)';
+    ctx.beginPath();
+    ctx.roundRect(lb.x - tw / 2 - 8, lb.y - 20, tw + 16, 25, 7);
+    ctx.fill();
+    ctx.fillStyle = '#fdf6e3';
+    ctx.fillText(lb.text, lb.x, lb.y);
+  }
+  ctx.textAlign = 'left';
 
   // --- Particles (spray, glitter, rain, embers, popups) ---
   drawParticles(ctx, g.particles);
@@ -266,12 +378,14 @@ export function drawPlane(ctx, g, timeMs) {
   ctx.scale(scale, scale);
   if (p.crashed) ctx.rotate(0.5);
 
-  // Twin floats with spray rails.
+  // Twin floats with spray rails and a gold stripe.
   ctx.fillStyle = '#b8452e';
   for (const fy of [52, 78]) {
     ctx.beginPath();
     ctx.roundRect(-58, fy - 8, 116, 16, 8);
     ctx.fill();
+    ctx.fillStyle = '#ffd24a';
+    ctx.fillRect(-58, fy - 8, 116, 3);
     ctx.fillStyle = '#8a5a34';
     ctx.fillRect(-58, fy + 8, 116, 4);
     ctx.fillStyle = '#b8452e';
@@ -297,9 +411,12 @@ export function drawPlane(ctx, g, timeMs) {
   ctx.quadraticCurveTo(60, 14, 0, 14);
   ctx.quadraticCurveTo(-66, 14, -88, 4);
   ctx.fill();
-  // Nose + "EMBERWING" cheatline.
+  // Nose + "EMBERWING" cheatline: teal band, gold band, gold nose cap.
   ctx.fillStyle = PALETTE.planeTrim;
   ctx.fillRect(-92, -12, 150, 5);
+  ctx.fillStyle = '#ffd24a';
+  ctx.fillRect(-92, -7, 150, 4);
+  ctx.fillRect(66, -16, 26, 10);
   ctx.fillStyle = '#fdf6e3';
   ctx.font = 'bold 13px system-ui, sans-serif';
   ctx.fillText('EMBERWING', -52, -2);
@@ -311,7 +428,7 @@ export function drawPlane(ctx, g, timeMs) {
   ctx.fillStyle = 'rgba(180, 230, 240, 0.5)';
   ctx.beginPath(); ctx.ellipse(26, -26, 12, 4, -0.15, 0, Math.PI * 2); ctx.fill();
 
-  // High wing.
+  // High wing with a bold gold band and teal edge.
   ctx.fillStyle = PALETTE.planeWing;
   ctx.beginPath();
   ctx.moveTo(-58, -34);
@@ -319,10 +436,12 @@ export function drawPlane(ctx, g, timeMs) {
   ctx.lineTo(44, -52);
   ctx.lineTo(-44, -52);
   ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ffd24a';
+  ctx.fillRect(-58, -42, 116, 7);
   ctx.fillStyle = PALETTE.planeTrim;
-  ctx.fillRect(-58, -38, 116, 4);
+  ctx.fillRect(-58, -35, 116, 2);
 
-  // Tail.
+  // Tail with a gold sunburst emblem — the livery's signature mark.
   ctx.fillStyle = PALETTE.planeBelly;
   ctx.beginPath();
   ctx.moveTo(-95, -8);
@@ -330,6 +449,18 @@ export function drawPlane(ctx, g, timeMs) {
   ctx.lineTo(-112, -52);
   ctx.lineTo(-84, -20);
   ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ffd24a';
+  ctx.beginPath(); ctx.arc(-106, -36, 10, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 2.5;
+  for (let r = 0; r < 8; r++) {
+    const a = (r / 8) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(-106 + Math.cos(a) * 12, -36 + Math.sin(a) * 12);
+    ctx.lineTo(-106 + Math.cos(a) * 17, -36 + Math.sin(a) * 17);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#c8452c';
+  ctx.beginPath(); ctx.arc(-106, -36, 4, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = PALETTE.planeWing;
   ctx.beginPath();
   ctx.moveTo(-96, -2);
