@@ -19,5 +19,8 @@ const dossier = buildDossier(out, {
   game_max_bytes: 50331648,
   game_path_max_bytes: 1000,
 });
-await writeFile(join(out, 'dossier.json'), JSON.stringify(dossier, null, 2) + '\n');
+// buildDossier returns the dossier document as bytes (a Uint8Array) — write
+// those bytes verbatim, never JSON.stringify them (that would explode each
+// byte into a {"0":123,...} object).
+await writeFile(join(out, 'dossier.json'), dossier);
 console.log('wrote', join(out, 'dossier.json'));
